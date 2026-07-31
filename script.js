@@ -1,59 +1,11 @@
-const SHEET_ID = "1dEoz6UNfQjZiqt7yX5EPKyw6VYWenbo3P4VwnQo9dQw";
-const SHEET_GID = "602003085";
-const sheetUrl = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${SHEET_GID}`;
-
-const portfolioList = document.getElementById("portfolio-list");
-const status = document.getElementById("status");
-const metadata = document.getElementById("portfolio-meta");
-const errorMessage = document.getElementById("error-message");
-
-function cellValue(cell) {
-  return cell?.v ?? "";
-}
-
-function setStatus(label, state) {
-  status.textContent = label;
-  status.className = `status ${state}`;
-}
-
-function parseGoogleResponse(responseText) {
-  const start = responseText.indexOf("{");
-  const end = responseText.lastIndexOf("}");
-  if (start === -1 || end === -1) throw new Error("Google Sheets returned an unexpected response.");
-  return JSON.parse(responseText.slice(start, end + 1));
-}
-
-function displayPortfolio(table) {
-  const headers = table.cols.map((column) => column.label.trim());
-  const rows = table.rows.map((row) => Object.fromEntries(headers.map((header, index) => [header, cellValue(row.c[index])])))
-    .filter((row) => row.Ticker);
-
-  if (!rows.length) throw new Error("No portfolio rows were found in the worksheet.");
-
-  portfolioList.innerHTML = rows.map((stock) => {
-    const weight = Number(stock["Portfolio Weight %"]) || 0;
-    const marketCap = Number(stock["Market Cap"]);
-    const marketCapLabel = Number.isFinite(marketCap) ? `$${(marketCap / 1e9).toFixed(1)}B market cap` : "Market cap unavailable";
-    return `<article class="stock"><div class="stock-header"><div><h2 class="ticker">${stock.Ticker}</h2><p class="company">${stock.Company || "—"}</p></div><p class="weight">${weight}%</p></div><div class="bar"><span style="width:${Math.min(weight, 100)}%"></span></div><div class="stock-footer"><span>${stock.Recommendation || "Strong buy"}</span><span>${marketCapLabel}</span></div></article>`;
-  }).join("");
-
-  const date = rows[0]["Date Updated"] || "today";
-  metadata.textContent = `${rows.length} stocks · Last updated ${date}`;
-  setStatus("Live", "ready");
-}
-
-async function loadPortfolio() {
-  try {
-    const response = await fetch(sheetUrl);
-    if (!response.ok) throw new Error("The Google Sheet could not be reached.");
-    displayPortfolio(parseGoogleResponse(await response.text()).table);
-  } catch (error) {
-    setStatus("Unavailable", "error");
-    errorMessage.hidden = false;
-    errorMessage.textContent = "Portfolio data is not publicly available yet. In Google Sheets, set Sharing to ‘Anyone with the link — Viewer’, then refresh this page.";
-    console.error(error);
-  }
-}
-
-document.getElementById("year").textContent = new Date().getFullYear();
-loadPortfolio();
+const SHEET_ID="1dEoz6UNfQjZiqt7yX5EPKyw6VYWenbo3P4VwnQo9dQw",SHEET_GID="602003085",sheetUrl=`https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=out:json&gid=${SHEET_GID}`;
+const colors=["#73e3bc","#75a9ff","#ffad71","#bd91ff","#ff7e9b","#75d8e8","#d7e576","#f4bbcf"];
+const $=id=>document.getElementById(id),escapeHtml=value=>String(value??"").replace(/[&<>'"]/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;","'":"&#39;",'"':"&quot;"})[char]);
+function setStatus(label,state){const element=$("status");element.textContent=label;element.className=`status ${state}`}
+function parseGoogleResponse(text){const start=text.indexOf("{"),end=text.lastIndexOf("}");if(start<0||end<0)throw new Error("Unexpected Google Sheets response.");return JSON.parse(text.slice(start,end+1))}
+function formatMarketCap(value){const amount=Number(value);if(!Number.isFinite(amount))return"—";return amount>=1e12?`$${(amount/1e12).toFixed(2)}T`:`$${(amount/1e9).toFixed(1)}B`}
+function makeChart(rows){const svg=$("allocation-chart"),legend=$("allocation-legend");svg.innerHTML='<circle cx="21" cy="21" r="15.9155" stroke="#203549"></circle>';legend.innerHTML="";let offset=0;rows.slice(0,6).forEach((stock,index)=>{const weight=Math.max(0,Number(stock["Portfolio Weight %"])||0),color=colors[index%colors.length];const segment=document.createElementNS("http://www.w3.org/2000/svg","circle");segment.setAttribute("cx","21");segment.setAttribute("cy","21");segment.setAttribute("r","15.9155");segment.setAttribute("stroke",color);segment.setAttribute("stroke-dasharray",`${weight} ${100-weight}`);segment.setAttribute("stroke-dashoffset",-offset);svg.append(segment);offset+=weight;const item=document.createElement("div");item.className="legend-item";item.innerHTML=`<span class="legend-name"><i class="legend-dot" style="background:${color}"></i><span>${escapeHtml(stock.Ticker)}</span></span><span class="legend-value">${weight}%</span>`;legend.append(item)});if(rows.length>6){const item=document.createElement("div");item.className="legend-item";item.innerHTML=`<span class="legend-name"><i class="legend-dot" style="background:#38516a"></i><span>Other holdings</span></span><span class="legend-value">${Math.max(0,100-offset).toFixed(0)}%</span>`;legend.append(item)}}
+function renderRows(rows){const body=$("portfolio-list");body.innerHTML=rows.map((stock,index)=>{const weight=Number(stock["Portfolio Weight %"])||0,logoUrl=stock["Logo URL"]?.trim(),initial=escapeHtml((stock.Ticker||"?").slice(0,1));const logo=logoUrl?`<img class="logo" src="${escapeHtml(logoUrl)}" alt="${escapeHtml(stock.Company)} logo" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'logo logo-fallback',textContent:'${initial}'}))">`:`<span class="logo logo-fallback" style="background:${colors[index%colors.length]}">${initial}</span>`;return`<tr><td><div class="company-cell">${logo}<span><span class="company-name">${escapeHtml(stock.Company||"Unknown company")}</span><span class="ticker">${escapeHtml(stock.Ticker)}</span></span></div></td><td><span class="recommendation">${escapeHtml(stock.Recommendation||"Strong buy")}</span></td><td>${formatMarketCap(stock["Market Cap"])}</td><td class="weight">${weight}%</td><td><div class="allocation"><span class="allocation-bar"><span style="width:${Math.min(weight,100)}%"></span></span><span>${weight}%</span></div></td></tr>`}).join("")}
+function renderPortfolio(table){const headers=table.cols.map(column=>column.label.trim()),rows=table.rows.map(row=>Object.fromEntries(headers.map((header,index)=>[header,row.c[index]?.v??""]))).filter(row=>row.Ticker).sort((a,b)=>(Number(b["Portfolio Weight %"])||0)-(Number(a["Portfolio Weight %"])||0));if(!rows.length)throw new Error("No portfolio rows found.");const total=rows.reduce((sum,row)=>sum+(Number(row["Portfolio Weight %"])||0),0),leader=rows[0],updated=rows[0]["Date Updated"]||"—";$("holding-count").textContent=rows.length;$("total-weight").textContent=`${total.toFixed(0)}%`;$("largest-position").textContent=`${Number(leader["Portfolio Weight %"])||0}%`;$("largest-company").textContent=leader.Ticker;$("last-updated").textContent=updated;$("chart-total").textContent=rows.length;$("holdings-count-label").textContent=`${rows.length} equities`;$("portfolio-meta").textContent=`Last refreshed ${updated} · Google Sheets source`;makeChart(rows);renderRows(rows);setStatus("Live","ready")}
+async function loadPortfolio(){try{const response=await fetch(sheetUrl);if(!response.ok)throw new Error("Sheet unavailable");renderPortfolio(parseGoogleResponse(await response.text()).table)}catch(error){setStatus("Unavailable","error");$("error-message").hidden=false;$("error-message").textContent="Portfolio data is not publicly available yet. In Google Sheets, set Sharing to ‘Anyone with the link — Viewer’, then refresh this page.";console.error(error)}}
+$("year").textContent=new Date().getFullYear();loadPortfolio();
