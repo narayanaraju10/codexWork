@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="description" content="CodexWork — ideas, experiments, and useful web projects." />
+  <meta name="description" content="CodexWork — live strong-buy portfolio dashboard." />
   <title>CodexWork</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,26 +14,23 @@
   <main>
     <nav class="nav container">
       <a class="brand" href="/">codex<span>work</span></a>
-      <a class="nav-link" href="#projects">Explore projects <span>↗</span></a>
+      <a class="nav-link" href="#portfolio">Live portfolio <span>↓</span></a>
     </nav>
 
     <section class="hero container">
-      <p class="eyebrow">Creative development studio</p>
-      <h1>Small ideas.<br /><em>Useful</em> outcomes.</h1>
-      <p class="intro">A home for thoughtful experiments, practical tools, and web experiences made with curiosity.</p>
-      <a class="button" href="#projects">See the work <span>↓</span></a>
+      <p class="eyebrow">CodexWork / live investing dashboard</p>
+      <h1>Ideas backed<br />by <em>data.</em></h1>
+      <p class="intro">A live view of the Top 25 Strong Buy Portfolio, automatically refreshed from Google Sheets.</p>
+      <a class="button" href="#portfolio">View portfolio <span>↓</span></a>
     </section>
 
-    <section id="projects" class="projects container">
+    <section id="portfolio" class="projects container">
       <div class="section-heading">
-        <p class="eyebrow">Selected work</p>
-        <p class="count">01 — 03</p>
+        <div><p class="eyebrow">Top 25 strong buy portfolio</p><p id="portfolio-meta" class="portfolio-meta">Loading live data…</p></div>
+        <span id="status" class="status">Updating</span>
       </div>
-      <div class="project-grid">
-        <article class="project violet"><p>01 / Coming soon</p><h2>Practice<br />made clear.</h2><span class="arrow">↗</span></article>
-        <article class="project coral"><p>02 / Coming soon</p><h2>Build<br />in public.</h2><span class="arrow">↗</span></article>
-        <article class="project lime"><p>03 / Coming soon</p><h2>Useful<br />by design.</h2><span class="arrow">↗</span></article>
-      </div>
+      <div id="portfolio-list" class="portfolio-list" aria-live="polite"></div>
+      <p id="error-message" class="error-message" hidden></p>
     </section>
   </main>
 

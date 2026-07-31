@@ -1,10 +1,14 @@
 # CodexWork
 
-A simple, responsive static landing page for a personal project studio.
+A responsive static site that reads the Top 25 Strong Buy Portfolio from Google Sheets each time the page loads.
 
 ## Run locally
 
 Open `index.html` in a browser. No build tools or dependencies are required.
+
+## Live Google Sheets data
+
+The site reads the worksheet identified by GID `602003085` in the `yahooFinance` spreadsheet. In Google Sheets, set **Share → General access → Anyone with the link → Viewer**. The site only reads the output columns created by the Python script; it never uses or exposes your service-account credentials.
 
 ## Publish with GitHub Pages
 
